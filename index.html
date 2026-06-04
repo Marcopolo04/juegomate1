@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simplificación de Expresiones Algebraicas</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #16a34a;
+            --error: #dc2626;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Área del Problema */
+        .problem-area {
+            text-align: center;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+        }
+
+        .problem-text {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: 1px;
+        }
+
+        .hint {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        /* Área de Trabajo */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .zone-label {
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .zone-label::before {
+            content: '';
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .drop-zone-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .drop-zone {
+            flex: 1;
+            min-width: 200px;
+            min-height: 120px;
+            background: #f8fafc;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.drag-over {
+            background: #e0f2fe;
+            border-color: var(--primary);
+            transform: scale(1.02);
+        }
+
+        .drop-zone h3 {
+            width: 100%;
+            text-align: center;
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            pointer-events: none;
+        }
+
+        /* Banco de Fichas */
+        .source-zone {
+            min-height: 100px;
+            background: #f1f5f9;
+            border: 2px solid var(--border);
+        }
+
+        /* Fichas */
+        .tile {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            touch-action: none;
+        }
+
+        .tile:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .tile.dragging {
+            opacity: 0.5;
+        }
+
+        .tile.var-x {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border: 2px solid #93c5fd;
+        }
+
+        .tile.var-y {
+            background-color: #f3e8ff;
+            color: #6b21a8;
+            border: 2px solid #d8b4fe;
+        }
+
+        .tile.const-pos {
+            background-color: #dcfce7;
+            color: #166534;
+            border: 2px solid #86efac;
+        }
+
+        .tile.const-neg {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #fca5a5;
+        }
+
+        .tile.result {
+            background-color: var(--text-main);
+            color: white;
+            border: 2px solid var(--text-main);
+            cursor: default;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Controles */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #15803d;
+            transform: translateY(-2px);
+        }
+
+        /* Feedback */
+        .feedback {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .feedback.success {
+            display: block;
+            background-color: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .feedback.error {
+            display: block;
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .final-expression {
+            font-size: 1.3rem;
+            margin-top: 10px;
+            color: var(--text-main);
+        }
+
+        @media (max-width: 600px) {
+            .problem-text { font-size: 1.5rem; }
+            .drop-zone-container { flex-direction: column; }
+            .tile { font-size: 1rem; padding: 8px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🧮 Simplificación Algebraica</h1>
+        <p class="subtitle">Arrastra las fichas a la zona correcta para agrupar términos semejantes y simplificar la expresión.</p>
+    </header>
+
+    <div class="container">
+        <div class="problem-area">
+            <div class="problem-text" id="problemDisplay">Cargando problema...</div>
+            <div class="hint">💡 Nota: Los signos ya están distribuidos. Agrupa las fichas en su columna correspondiente.</div>
+        </div>
+
+        <div class="workspace">
+            <div>
+                <div class="zone-label">Banco de Fichas</div>
+                <div class="drop-zone source-zone" id="sourceZone" data-type="source">
+                    <!-- Las fichas se generarán aquí -->
+                </div>
+            </div>
+
+            <div>
+                <div class="zone-label">Zona de Simplificación</div>
+                <div class="drop-zone-container" id="targetZones">
+                    <!-- Las zonas de destino se generarán dinámicamente -->
+                </div>
+            </div>
+        </div>
+
+        <div class="feedback" id="feedbackMsg"></div>
+
+        <div class="controls">
+            <button class="btn-primary" onclick="generateNewProblem()">
+                <span>🔄</span> Generar nuevo problema
+            </button>
+            <button class="btn-success" onclick="verifyAnswer()">
+                <span>✅</span> Verificar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- Estado de la aplicación ---
+        let currentProblem = null;
+        let audioCtx = null;
+
+        // --- Inicialización de Audio (Web Audio API) ---
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSuccessSound() {
+            initAudio();
+            const now = audioCtx.currentTime;
+            // Acorde mayor ascendente (Do, Mi, Sol)
+            [523.25, 659.25, 783.99].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + i * 0.1);
+                gain.gain.setValueAtTime(0.15, now + i * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.4);
+                osc.stop(now + i * 0.1 + 0.4);
+            });
+        }
+
+        function playErrorSound() {
+            initAudio();
+            const now = audioCtx.currentTime;
+            // Sonido grave descendente (tipo "uh-oh")
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.stop(now + 0.3);
+        }
+
+        // --- Lógica Matemática y Generación ---
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function formatTerm(coeff, variable) {
+            if (coeff === 0) return null;
+            const isNegative = coeff < 0;
+            const absCoeff = Math.abs(coeff);
+            const coeffStr = (absCoeff === 1 && variable) ? '' : absCoeff.toString();
+            const varStr = variable || '';
+            
+            if (!variable) {
+                // Constante
+                return isNegative ? `-${absCoeff}` : `+${absCoeff}`;
+            } else {
+                // Variable
+                return isNegative ? `-${coeffStr}${varStr}` : `${coeffStr}${varStr}`;
+            }
+        }
+
+        function generateNewProblem() {
+            initAudio();
+            document.getElementById('feedbackMsg').className = 'feedback';
+            document.getElementById('feedbackMsg').textContent = '';
+            
+            // Decidir si usamos 1 o 2 variables (x, y)
+            const useY = Math.random() > 0.4; 
+            const variables = useY ? ['x', 'y'] : ['x'];
+            
+            // Generar coeficientes para Expresión 1 y 2
+            const expr1 = {};
+            const expr2 = {};
+            variables.forEach(v => {
+                expr1[v] = getRandomInt(-9, 9) || 1; // Evitar 0
+                expr2[v] = getRandomInt(-9, 9) || 1;
+            });
+            expr1.const = getRandomInt(-9, 9);
+            expr2.const = getRandomInt(-9, 9);
+
+            // Operador (+ o -)
+            const operator = Math.random() > 0.5 ? '+' : '-';
+            
+            // Si es resta, invertimos los signos de la expresión 2 para la visualización de fichas
+            // Esto enseña la distribución del signo negativo
+            const displayExpr2 = {};
+            Object.keys(expr2).forEach(key => {
+                displayExpr2[key] = operator === '-' ? -expr2[key] : expr2[key];
+            });
+
+            // Construir texto del problema
+            const formatExpr = (e, vars) => {
+                let parts = [];
+                vars.forEach(v => {
+                    if (e[v] !== 0) parts.push(formatTerm(e[v], v));
+                });
+                if (e.const !== 0) parts.push(formatTerm(e.const, null));
+                if (parts.length === 0) return "0";
+                // Limpiar el primer signo + si existe
+                let str = parts.join(' ');
+                return str.startsWith('+') ? str.substring(1) : str;
+            };
+
+            const problemStr = `(${formatExpr(expr1, variables)}) ${operator} (${formatExpr(expr2, variables)})`;
+            document.getElementById('problemDisplay').textContent = problemStr;
+
+            // Crear fichas
+            const tiles = [];
+            let idCounter = 0;
+            
+            const addTiles = (e, vars) => {
+                vars.forEach(v => {
+                    if (e[v] !== 0) {
+                        tiles.push({
+                            id: `tile-${idCounter++}`,
+                            text: formatTerm(e[v], v),
+                            type: `var-${v}`,
+                            coeff: e[v],
+                            variable: v
+                        });
+                    }
+                });
+                if (e.const !== 0) {
+                    tiles.push({
+                        id: `tile-${idCounter++}`,
+                        text: formatTerm(e.const, null),
+                        type: e.const > 0 ? 'const-pos' : 'const-neg',
+                        coeff: e.const,
+                        variable: null
+                    });
+                }
+            };
+
+            addTiles(expr1, variables);
+            addTiles(displayExpr2, variables);
+
+            // Mezclar fichas aleatoriamente
+            tiles.sort(() => Math.random() - 0.5);
+
+            // Renderizar
+            renderTiles(tiles);
+            setupDropZones(variables);
+            
+            currentProblem = {
+                variables: variables,
+                correctCoeffs: {}
+            };
+            
+            // Calcular respuesta correcta para verificación
+            variables.forEach(v => {
+                currentProblem.correctCoeffs[v] = expr1[v] + (operator === '-' ? -expr2[v] : expr2[v]);
+            });
+            currentProblem.correctCoeffs['const'] = expr1.const + (operator === '-' ? -expr2.const : expr2.const);
+        }
+
+        function renderTiles(tiles) {
+            const sourceZone = document.getElementById('sourceZone');
+            sourceZone.innerHTML = '';
+            
+            tiles.forEach(tile => {
+                const el = document.createElement('div');
+                el.className = `tile ${tile.type}`;
+                el.draggable = true;
+                el.id = tile.id;
+                el.textContent = tile.text;
+                el.dataset.type = tile.type;
+                el.dataset.coeff = tile.coeff;
+                el.dataset.variable = tile.variable || 'const';
+                
+                // Eventos de arrastre
+                el.addEventListener('dragstart', handleDragStart);
+                el.addEventListener('dragend', handleDragEnd);
+                
+                sourceZone.appendChild(el);
+            });
+        }
+
+        function setupDropZones(variables) {
+            const container = document.getElementById('targetZones');
+            container.innerHTML = '';
+            
+            const zones = [
+                { id: 'zone-x', title: 'Términos con x', accept: 'var-x' },
+                { id: 'zone-const', title: 'Constantes', accept: 'const' } // Acepta const-pos y const-neg
+            ];
+            
+            if (variables.includes('y')) {
+                zones.splice(1, 0, { id: 'zone-y', title: 'Términos con y', accept: 'var-y' });
+            }
+
+            zones.forEach(zone => {
+                const div = document.createElement('div');
+                div.className = 'drop-zone';
+                div.id = zone.id;
+                div.dataset.accept = zone.accept;
+                
+                const title = document.createElement('h3');
+                title.textContent = zone.title;
+                div.appendChild(title);
+                
+                div.addEventListener('dragover', handleDragOver);
+                div.addEventListener('dragleave', handleDragLeave);
+                div.addEventListener('drop', handleDrop);
+                
+                container.appendChild(div);
+            });
+            
+            // El banco de fichas también permite devolver fichas
+            const sourceZone = document.getElementById('sourceZone');
+            sourceZone.addEventListener('dragover', handleDragOver);
+            sourceZone.addEventListener('dragleave', handleDragLeave);
+            sourceZone.addEventListener('drop', handleDrop);
+        }
+
+        // --- Lógica de Drag and Drop ---
+        let draggedElement = null;
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', this.id);
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            draggedElement = null;
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            this.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+            const id = e.dataTransfer.getData('text/plain');
+            const tile = document.getElementById(id);
+            
+            if (tile && this.classList.contains('drop-zone')) {
+                // No permitir fichas de resultado en el banco
+                if (this.id === 'sourceZone' && tile.classList.contains('result')) {
+                    return;
+                }
+                this.appendChild(tile);
+            }
+        }
+
+        // --- Verificación ---
+        function verifyAnswer() {
+            initAudio();
+            const feedback = document.getElementById('feedbackMsg');
+            const sourceZone = document.getElementById('sourceZone');
+            
+            // 1. Verificar que no queden fichas en el banco (excepto si son de resultado, pero al inicio no hay)
+            const remainingTiles = sourceZone.querySelectorAll('.tile:not(.result)');
+            if (remainingTiles.length > 0) {
+                playErrorSound();
+                feedback.className = 'feedback error';
+                feedback.innerHTML = '⚠️ Aún quedan fichas en el banco. ¡Agrupalas todas en la zona de simplificación!';
+                return;
+            }
+
+            // 2. Verificar agrupación correcta
+            const zones = document.querySelectorAll('#targetZones .drop-zone');
+            let allCorrect = true;
+            let errorMsg = '';
+
+            zones.forEach(zone => {
+                const acceptType = zone.dataset.accept;
+                const tiles = zone.querySelectorAll('.tile');
+                
+                tiles.forEach(tile => {
+                    const tileType = tile.dataset.type;
+                    // Para constantes, aceptamos tanto const-pos como const-neg
+                    const isConst = acceptType === 'const' && (tileType === 'const-pos' || tileType === 'const-neg');
+                    const isVar = tileType === acceptType;
+                    
+                    if (!isConst && !isVar) {
+                        allCorrect = false;
+                        errorMsg = '❌ Revisa la agrupación. Hay términos que no están en su columna correcta (ej. una constante en la zona de "x").';
+                    }
+                });
+            });
+
+            if (!allCorrect) {
+                playErrorSound();
+                feedback.className = 'feedback error';
+                feedback.textContent = errorMsg;
+                return;
+            }
+
+            // 3. Éxito: Calcular y mostrar resultado simplificado
+            playSuccessSound();
+            feedback.className = 'feedback success';
+            
+            // Reemplazar fichas por resultados
+            zones.forEach(zone => {
+                const tiles = zone.querySelectorAll('.tile');
+                if (tiles.length === 0) return;
+                
+                let sum = 0;
+                let varName = '';
+                
+                tiles.forEach(tile => {
+                    sum += parseInt(tile.dataset.coeff);
+                    if (tile.dataset.variable !== 'const') {
+                        varName = tile.dataset.variable;
+                    }
+                });
+                
+                // Limpiar zona
+                zone.innerHTML = '';
+                const title = document.createElement('h3');
+                
+                // Crear ficha de resultado
+                const resultTile = document.createElement('div');
+                resultTile.className = 'tile result';
+                
+                if (varName) {
+                    title.textContent = `Términos con ${varName}`;
+                    resultTile.textContent = formatTerm(sum, varName).replace(/^\+/, ''); // Quitar + inicial si existe
+                } else {
+                    title.textContent = 'Constantes';
+                    resultTile.textContent = formatTerm(sum, null);
+                }
+                
+                zone.appendChild(title);
+                zone.appendChild(resultTile);
+            });
+
+            // Construir expresión final
+            let finalExpr = [];
+            currentProblem.variables.forEach(v => {
+                const coeff = currentProblem.correctCoeffs[v];
+                if (coeff !== 0) finalExpr.push(formatTerm(coeff, v));
+            });
+            const constCoeff = currentProblem.correctCoeffs['const'];
+            if (constCoeff !== 0) finalExpr.push(formatTerm(constCoeff, null));
+            
+            let finalStr = finalExpr.join(' ');
+            if (finalStr.startsWith('+')) finalStr = finalStr.substring(1);
+            if (finalStr === '') finalStr = '0';
+
+            feedback.innerHTML = `🎉 ¡Excelente trabajo! Has agrupado correctamente los términos.<div class="final-expression">Expresión simplificada: <strong>${finalStr}</strong></div>`;
+        }
+
+        // Iniciar al cargar
+        window.onload = generateNewProblem;
+    </script>
+</body>
+</html>
